@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+  <title>V2C Trydan e Home Assistant: fotovoltaico e Intelligent Octopus</title>
+  <meta name="description" content="Come carico l'auto con una V2C Trydan e Home Assistant: surplus del fotovoltaico via MQTT, Intelligent Octopus di notte, potenza per fascia oraria e target di carica. Configurazione reale." />
+  <meta name="author" content="Samuele Bistoletti" />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="canonical" href="https://samuele.bistoletti.me/it/guide/v2c-trydan-fotovoltaico-intelligent-octopus/" />
+
+  <meta property="og:site_name" content="Samuele Bistoletti" />
+  <meta property="og:title" content="V2C Trydan e Home Assistant: fotovoltaico e Intelligent Octopus" />
+  <meta property="og:description" content="Come carico l'auto con una V2C Trydan e Home Assistant: surplus del fotovoltaico via MQTT, Intelligent Octopus di notte, potenza per fascia oraria e target di carica. Configurazione reale." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://samuele.bistoletti.me/it/guide/v2c-trydan-fotovoltaico-intelligent-octopus/" />
+  <meta property="og:locale" content="it_IT" />
+  <meta property="og:image" content="https://samuele.bistoletti.me/assets/og/v2c.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M32 17L17 45M32 17L47 45M17 45H47' stroke='%2322c55e' stroke-width='3' stroke-linecap='round' opacity='.6' fill='none'/%3E%3Ccircle cx='32' cy='17' r='6.5' fill='%234ade80'/%3E%3Ccircle cx='17' cy='45' r='6.5' fill='%2322c55e'/%3E%3Ccircle cx='47' cy='45' r='6.5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+
+  <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/styles.css?v=ddc3c0e4" />
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="/assets/site.js?v=289af71d" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": "https://samuele.bistoletti.me/it/guide/v2c-trydan-fotovoltaico-intelligent-octopus/#article",
+        "headline": "V2C Trydan e Home Assistant: fotovoltaico e Intelligent Octopus",
+        "description": "Come carico l'auto con una V2C Trydan e Home Assistant: surplus del fotovoltaico via MQTT, Intelligent Octopus di notte, potenza per fascia oraria e target di carica. Configurazione reale.",
+        "inLanguage": "it",
+        "datePublished": "2026-12-10",
+        "dateModified": "2026-12-10",
+        "image": "https://samuele.bistoletti.me/assets/img/guide/v2c-trydan-dashboard.webp",
+        "mainEntityOfPage": "https://samuele.bistoletti.me/it/guide/v2c-trydan-fotovoltaico-intelligent-octopus/",
+        "isPartOf": { "@id": "https://samuele.bistoletti.me/it/#website" },
+        "author": { "@id": "https://samuele.bistoletti.me/#person" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://samuele.bistoletti.me/it/" },
+          { "@type": "ListItem", "position": 2, "name": "V2C Trydan, fotovoltaico e Intelligent Octopus", "item": "https://samuele.bistoletti.me/it/guide/v2c-trydan-fotovoltaico-intelligent-octopus/" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/it/" aria-label="Samuele Bistoletti, home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 5 L5 18 M12 5 L19 18 M5 18 L19 18" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <circle cx="12" cy="5" r="2.6" fill="#4ade80"/>
+            <circle cx="5" cy="18" r="2.6" fill="#22c55e"/>
+            <circle cx="19" cy="18" r="2.6" fill="#38bdf8"/>
+          </svg>
+        </span>
+        <span class="brand-name">Samuele Bistoletti</span>
+      </a>
+      <nav class="primary-nav" id="primary-nav" aria-label="Navigazione principale">
+        <a href="/it/#services">Servizi</a>
+        <a href="/it/#profile">Profilo</a>
+        <a href="/it/#open-source">Open source</a>
+        <a href="/it/#contact">Contatti</a>
+        <a class="btn btn-primary btn-sm" href="https://cal.com/samuele.bistoletti/15min" target="_blank" rel="noopener">Prenota una call</a>
+      </nav>
+
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Apri menu">
+        <svg class="nav-toggle-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+        <svg class="nav-toggle-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="section">
+      <div class="wrap">
+        <div class="prose prose--guide">
+          <p class="eyebrow">Guida · Home Assistant</p>
+          <h1>Wallbox V2C Trydan e Home Assistant: fotovoltaico e Intelligent Octopus</h1>
+          <p class="guide-meta">Di <a class="inline-link" href="/it/#profile">Samuele Bistoletti</a>, maintainer delle integrazioni <a class="inline-link" href="https://v2c-ha.bistoletti.me/">V2C Cloud</a> e <a class="inline-link" href="https://octopusenergy-ha.bistoletti.me/">Octopus Energy Italy</a> per Home Assistant · Aggiornata il 10 dicembre 2026</p>
+
+          <p class="guide-lead">Come carico due auto con una V2C Trydan: di giorno con il surplus del fotovoltaico, di notte nelle ore scelte da Intelligent Octopus, e subito quando serve. Tutto da Home Assistant, con un solo selettore. Configurazione e numeri sono quelli di casa mia.</p>
+
+
+          <nav class="toc" aria-label="Indice della guida">
+            <p class="toc-title">In questa guida</p>
+            <ol>
+              <li><a href="#impianto">L'impianto</a></li>
+              <li><a href="#integrazione">La Trydan in Home Assistant</a></li>
+              <li><a href="#mqtt">Dati del fotovoltaico via MQTT</a></li>
+              <li><a href="#modalita">Tre modalità, un selettore</a></li>
+              <li><a href="#intelligent-octopus">Intelligent Octopus</a></li>
+              <li><a href="#potenza">Potenza del contatore per fascia oraria</a></li>
+              <li><a href="#target">Target di carica per auto</a></li>
+              <li><a href="#dashboard">La dashboard</a></li>
+              <li><a href="#risultati">I numeri di sei mesi</a></li>
+            </ol>
+          </nav>
+
+          <h2 id="impianto">L'impianto</h2>
+          <ul>
+            <li><strong>Fotovoltaico</strong> da 3 kW con inverter Zucchetti Azzurro, senza batteria.</li>
+            <li><strong>Wallbox</strong> V2C Trydan, collegata alla rete di casa via LAN, installazione impostata su "Fotovoltaico".</li>
+            <li><strong>Fornitura</strong> Octopus Energy con Intelligent Octopus attivo sulla wallbox.</li>
+            <li><strong>Due auto</strong> che si alternano sulla stessa wallbox.</li>
+          </ul>
+          <p>L'obiettivo è semplice: usare prima l'energia del tetto, poi quella più economica della rete, senza dover aprire tre app diverse.</p>
+
+          <h2 id="integrazione">La Trydan in Home Assistant</h2>
+          <p>Uso l'integrazione <a class="inline-link" href="https://v2c-ha.bistoletti.me/">V2C Cloud</a>, che mantengo io ed è disponibile su HACS. Parla con la wallbox in rete locale quando può e passa dal cloud V2C solo per i comandi che non hanno un equivalente locale, come OCPP e il tipo di dispositivo slave.</p>
+          <p>Le entità che uso di più:</p>
+          <ul>
+            <li><code>select.trydan_modalita_potenza_dinamica</code>: come la wallbox dosa la potenza tra rete e fotovoltaico;</li>
+            <li><code>number.trydan_potenza_contrattuale</code>: il limite di potenza del contatore che la wallbox deve rispettare;</li>
+            <li><code>switch.trydan_ricarica_in_pausa</code> e <code>switch.trydan_ocpp_abilitato</code>;</li>
+            <li><code>sensor.trydan_stato_di_ricarica</code>, <code>sensor.trydan_potenza_di_ricarica</code> e <code>sensor.trydan_energia_erogata</code>.</li>
+          </ul>
+
+          <h2 id="mqtt">Dati del fotovoltaico via MQTT, senza misuratore V2C</h2>
+          <p>Per modulare la ricarica sul surplus, la Trydan deve sapere quanto produce l'impianto e quanto si sta prelevando o immettendo in rete. Di solito questi dati arrivano da un misuratore dedicato. Io ho impostato il <strong>dispositivo slave su MQTT</strong> (si può fare anche dall'integrazione, con <code>select.trydan_dispositivo_slave</code>) e li mando da Home Assistant, che li ha già: arrivano da uno <strong>Shelly EM con pinza amperometrica</strong>, che misura produzione e scambio con la rete.</p>
+          <p>Bastano due automazioni, una per valore. Pubblicano a ogni variazione, con <code>retain</code> attivo così la wallbox trova subito l'ultimo valore dopo un riavvio:</p>
+<pre><code>alias: Energia - Pubblica potenza solare su MQTT
+triggers:
+  - trigger: state
+    entity_id: sensor.potenza_prodotta_fotovoltaico
+actions:
+  - action: mqtt.publish
+    data:
+      topic: trydan_v2c_sun_power
+      payload: "{{ states('sensor.potenza_prodotta_fotovoltaico') }}"
+      retain: true
+mode: restart</code></pre>
+<pre><code>alias: Energia - Pubblica potenza rete su MQTT
+description: Potenza prelevata (+) o immessa (-) verso la rete
+triggers:
+  - trigger: state
+    entity_id: sensor.potenza_scambiata_rete
+actions:
+  - action: mqtt.publish
+    data:
+      topic: trydan_v2c_grid_power
+      payload: "{{ states('sensor.potenza_scambiata_rete') }}"
+      retain: true
+mode: restart</code></pre>
+          <p>Attenzione al segno della potenza di rete: positivo quando prelevi, negativo quando immetti.</p>
+
+          <h2 id="modalita">Tre modalità, un selettore</h2>
+          <p>In casa nessuno deve sapere cos'è la "modalità potenza dinamica". C'è un selettore, <code>input_select.wallbox_modalita_di_ricarica</code>, con tre voci. Un'automazione legge la scelta e configura la wallbox di conseguenza:</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Modalità</th><th scope="col">Potenza dinamica</th><th scope="col">OCPP</th><th scope="col">Controllo smart Octopus</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Ricarica fotovoltaico</th><td>Potenza minima</td><td>spento</td><td>spento</td></tr>
+                <tr><th scope="row">Ricarica smart</th><td>Rete + PV</td><td>acceso</td><td>acceso</td></tr>
+                <tr><th scope="row">Ricarica urgente</th><td>Rete + PV</td><td>spento</td><td>spento</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Quattro dettagli che contano:</p>
+          <ul>
+            <li>in modalità <strong>fotovoltaico</strong> la Trydan usa tutto il surplus del tetto; con "Modalità potenza minima", se il sole scende sotto la soglia necessaria per caricare, prende dalla rete solo una potenza minima invece di fermarsi;</li>
+            <li><strong>OCPP</strong> serve solo per la ricarica smart, perché è il canale con cui Octopus comanda la wallbox. Nelle altre modalità lo spengo, così Octopus non interferisce;</li>
+            <li>dopo aver acceso o spento OCPP aspetto <strong>un minuto</strong> prima del comando successivo, perché la wallbox impiega un po' ad applicare il cambio;</li>
+            <li>alla fine l'automazione mette in pausa la ricarica se nessuna auto è selezionata, altrimenti la riprende.</li>
+          </ul>
+<pre><code>alias: Wallbox - Applicazione modalità di ricarica
+triggers:
+  - trigger: state
+    entity_id: input_select.wallbox_modalita_di_ricarica
+actions:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: input_select.wallbox_modalita_di_ricarica
+            state: Ricarica smart
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: select.trydan_modalita_potenza_dinamica
+            data:
+              option: Modalità rete + PV
+          - if:
+              - condition: state
+                entity_id: switch.trydan_ocpp_abilitato
+                state: "off"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.trydan_ocpp_abilitato
+              - delay: "00:01:00"
+          - action: switch.turn_on
+            target:
+              entity_id: switch.octopus_&lt;account&gt;_controllo_smart_ev
+      # "Ricarica urgente" e "Ricarica fotovoltaico" seguono lo stesso schema:
+      # spengono il controllo smart e OCPP, poi scelgono la modalità dinamica.
+  - if:
+      - condition: state
+        entity_id: input_select.wallbox_veicolo_collegato
+        state: Nessuno
+    then:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.trydan_ricarica_in_pausa
+    else:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.trydan_ricarica_in_pausa
+mode: single</code></pre>
+
+          <h2 id="intelligent-octopus">Intelligent Octopus: la ricarica notturna la decide Octopus</h2>
+          <p><a class="inline-link" href="https://octopusenergy.it/intelligent-octopus" target="_blank" rel="noopener">Intelligent Octopus</a> è disponibile per tutti i clienti Octopus Energy con una tariffa domestica a prezzo pieno (non con Octopus Go) e un dispositivo compatibile. La V2C Trydan è nell'elenco. Indichi nell'app di Octopus a che ora ti serve l'auto e a quanto la vuoi caricare, e Octopus sceglie le ore.</p>
+          <p>Secondo il <a class="inline-link" href="https://a.storyblok.com/f/146593/x/8c2c18574d/oe-italia-regolamento-intelligent-octopus-dicembre-2026.pdf" target="_blank" rel="noopener">regolamento in vigore a dicembre 2026</a>:</p>
+          <ul>
+            <li>lo sconto è del <strong>30% sulla materia energia</strong> per i kWh di ricarica programmata dall'app;</li>
+            <li>la ricarica avviata con "Ricarica adesso" o non programmata dall'app si paga a prezzo pieno;</li>
+            <li>i kWh scontati sono il minimo tra quelli misurati dalla wallbox e quelli del contatore. Con il fotovoltaico, quindi, l'energia che arriva dal tetto non viene scontata: non passa dal contatore.</li>
+          </ul>
+          <p>Per questo le due cose convivono bene: <strong>di giorno il sole, di notte Intelligent Octopus</strong>. Il collegamento della Trydan si fa dall'app Octopus, sezione "Dispositivi", seguendo la <a class="inline-link" href="https://a.storyblok.com/f/146593/x/6dd3175fc1/guide-intelligent-octopus_guida-v2c_new.pdf" target="_blank" rel="noopener">guida V2C di Octopus</a>.</p>
+          <p>In Home Assistant, l'integrazione <a class="inline-link" href="https://octopusenergy-ha.bistoletti.me/">Octopus Energy Italy</a> espone il controllo smart, la carica da aggiungere, l'orario di fine ricarica e le finestre di ricarica pianificate. È da lì che la dashboard mostra l'orario della prossima ricarica pianificata.</p>
+          <aside class="callout" aria-label="Link di invito">
+            <strong>Non sei ancora cliente Octopus?</strong> Con il mio <a class="inline-link" href="/octopus-energy-referral/">link di invito Octofriends</a> ricevi uno sconto in bolletta. Trasparenza: è il mio link personale, e Octopus riconosce un credito anche a me, senza costi per te.
+          </aside>
+
+          <h2 id="potenza">Potenza del contatore per fascia oraria</h2>
+          <p>Il mio contatore ha <strong>4,5 kW</strong> di potenza impegnata. Grazie alla <a class="inline-link" href="https://www.arera.it/elettricita/mobilita-elettrica/sperimentazione-finalizzata-a-facilitare-la-ricarica-dei-veicoli-elettrici-nelle-fasce-orarie-notturne-e-festive" target="_blank" rel="noopener">sperimentazione ARERA per la ricarica dei veicoli elettrici</a>, di notte e nei festivi posso prelevare fino a <strong>6 kW</strong> senza costi in più. Le adesioni erano aperte fino al 30 giugno 2026: verifica sul sito ARERA se puoi ancora aderire. La wallbox deve conoscere il limite giusto in ogni momento, altrimenti scatta il contatore:</p>
+          <ul>
+            <li><strong>6 kW</strong> dalle 23 alle 7 nei giorni lavorativi, e tutto il giorno la domenica e nei festivi;</li>
+            <li><strong>4,5 kW</strong> nelle altre ore;</li>
+            <li>in modalità fotovoltaico, solo la potenza minima che serve quando il sole non basta. Il surplus del tetto la wallbox lo usa tutto, senza limiti.</li>
+          </ul>
+          <p>I giorni lavorativi li calcola il sensore <code>binary_sensor.giorno_lavorativo</code> dell'integrazione <a class="inline-link" href="https://www.home-assistant.io/integrations/workday/" target="_blank" rel="noopener">Workday</a>, che conosce le festività italiane. L'automazione riparte a ogni cambio di fascia, a mezzanotte, al riavvio di Home Assistant e quando cambi modalità.</p>
+
+          <h2 id="target">Target di carica per auto</h2>
+          <p>Le due auto condividono la wallbox, quindi in casa si sceglie quale è collegata (<code>input_select.wallbox_veicolo_collegato</code>). Un helper template legge lo stato di carica dell'auto selezionata, e un'automazione mette in pausa la wallbox quando raggiunge il target impostato, con una notifica a tutta la famiglia:</p>
+<pre><code>alias: Wallbox - Pausa al raggiungimento del target SoC
+triggers:
+  - trigger: state
+    entity_id: sensor.wallbox_soc_veicolo_selezionato
+  - trigger: state
+    entity_id: input_number.wallbox_target_soc
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: input_select.wallbox_veicolo_collegato
+        state: Nessuno
+  - condition: state
+    entity_id: sensor.trydan_stato_di_ricarica
+    state: In carica
+  - condition: state
+    entity_id: switch.trydan_ricarica_in_pausa
+    state: "off"
+  - condition: template
+    value_template: &gt;
+      {{ states('sensor.wallbox_soc_veicolo_selezionato') | float(0)
+         &gt;= states('input_number.wallbox_target_soc') | float(0) }}
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.trydan_ricarica_in_pausa
+  - action: notify.family
+    data:
+      title: Ricarica completata
+      message: &gt;
+        {{ states('input_select.wallbox_veicolo_collegato') }} ha raggiunto
+        il target del {{ states('input_number.wallbox_target_soc') | int }}%
+mode: single</code></pre>
+          <p>Altre automazioni completano il quadro: riprendono la ricarica se alzi il target sopra il livello attuale, e azzerano l'auto selezionata quando scolleghi il cavo.</p>
+
+          <h2 id="dashboard">La dashboard</h2>
+          <figure>
+            <img src="/assets/img/guide/v2c-trydan-dashboard.webp" width="1320" height="1060" loading="lazy" decoding="async" alt="Dashboard Home Assistant della wallbox: stato globale, controlli Intelligent Octopus (ricarica intelligente, carica da aggiungere, orario di fine ricarica) e controlli della Trydan (blocco, pausa, OCPP, modalità potenza dinamica, potenza contatore, correnti)." />
+            <figcaption>La dashboard della wallbox in Home Assistant. A sinistra lo stato e Intelligent Octopus, a destra i controlli della Trydan.</figcaption>
+          </figure>
+          <p>La scheda in alto riassume tutto in una riga: stato della wallbox, energia erogata nella sessione e, se il controllo smart è attivo, la prossima finestra di ricarica di Octopus. Sul pannello a muro del corridoio c'è una versione ridotta con quattro pulsanti: fotovoltaico, smart, urgente e stop.</p>
+
+          <h2 id="risultati">I numeri di sei mesi</h2>
+          <p>Energia caricata dalla wallbox, letta dalle statistiche di Home Assistant:</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Mese (2026)</th><th scope="col" class="num">kWh caricati</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Giugno</th><td class="num">273</td></tr>
+                <tr><th scope="row">Luglio</th><td class="num">214</td></tr>
+                <tr><th scope="row">Agosto</th><td class="num">221</td></tr>
+                <tr><th scope="row">Settembre</th><td class="num">268</td></tr>
+                <tr><th scope="row">Ottobre</th><td class="num">315</td></tr>
+                <tr><th scope="row">Novembre</th><td class="num">306</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Totale</th><td class="num">1.597</td></tr></tfoot>
+            </table>
+          </div>
+
+          <h2>Ti serve una mano?</h2>
+          <p>Se vuoi una configurazione simile, o vuoi far lavorare insieme wallbox, fotovoltaico e tariffa, <a class="inline-link" href="https://cal.com/samuele.bistoletti/15min" target="_blank" rel="noopener">prenota una call di 15 minuti</a>. Se stai per comprare una Trydan, c'è anche il <a class="inline-link" href="/v2c-discount-code/">codice sconto V2C</a> (fa parte di un accordo con V2C, che mi riconosce un compenso senza costi aggiuntivi per te).</p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <strong>Samuele Bistoletti</strong>
+          <span>samuele.bistoletti.me</span>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/it/#services">Servizi</a>
+          <a href="/it/#profile">Profilo</a>
+          <a href="/it/#open-source">Open source</a>
+          <a href="/it/#contact">Contatti</a>
+          <a href="https://github.com/samuelebistoletti" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.linkedin.com/in/samuelebistoletti/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="/it/privacy/">Privacy</a>
+        </nav>
+      </div>
+      <p class="footer-trust">
+        © <span id="year">2026</span> Samuele Bistoletti. Statistiche anonime, senza cookie.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
