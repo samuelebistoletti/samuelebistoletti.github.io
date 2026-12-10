@@ -7,7 +7,7 @@
   <title>V2C Trydan e Home Assistant: fotovoltaico e Intelligent Octopus</title>
   <meta name="description" content="Come carico l'auto con una V2C Trydan e Home Assistant: surplus del fotovoltaico via MQTT, Intelligent Octopus di notte, potenza per fascia oraria e target di carica. Configurazione reale." />
   <meta name="author" content="Samuele Bistoletti" />
-  <meta name="robots" content="noindex,nofollow" /><!-- BOZZA: togliere prima della pubblicazione -->
+  <meta name="robots" content="index,follow,max-image-preview:large" />
   <meta name="theme-color" content="#0b1120" />
   <meta name="color-scheme" content="dark" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -105,9 +105,6 @@
 
           <p class="guide-lead">Come carico due auto con una V2C Trydan: di giorno con il surplus del fotovoltaico, di notte nelle ore scelte da Intelligent Octopus, e subito quando serve. Tutto da Home Assistant, con un solo selettore. Configurazione e numeri sono quelli di casa mia.</p>
 
-          <aside class="callout callout--todo" aria-label="Nota per la revisione">
-            <strong>Bozza.</strong> I riquadri gialli indicano i punti da confermare prima della pubblicazione. Spariscono nella versione finale.
-          </aside>
 
           <nav class="toc" aria-label="Indice della guida">
             <p class="toc-title">In questa guida</p>
@@ -144,7 +141,7 @@
           </ul>
 
           <h2 id="mqtt">Dati del fotovoltaico via MQTT, senza misuratore V2C</h2>
-          <p>Per modulare la ricarica sul surplus, la Trydan deve sapere quanto produce l'impianto e quanto si sta prelevando o immettendo in rete. Di solito questi dati arrivano da un misuratore dedicato. Io ho impostato il <strong>dispositivo slave su MQTT</strong> e li mando da Home Assistant, che li ha già.</p>
+          <p>Per modulare la ricarica sul surplus, la Trydan deve sapere quanto produce l'impianto e quanto si sta prelevando o immettendo in rete. Di solito questi dati arrivano da un misuratore dedicato. Io ho impostato il <strong>dispositivo slave su MQTT</strong> (si può fare anche dall'integrazione, con <code>select.trydan_dispositivo_slave</code>) e li mando da Home Assistant, che li ha già: arrivano da uno <strong>Shelly EM con pinza amperometrica</strong>, che misura produzione e scambio con la rete.</p>
           <p>Bastano due automazioni, una per valore. Pubblicano a ogni variazione, con <code>retain</code> attivo così la wallbox trova subito l'ultimo valore dopo un riavvio:</p>
 <pre><code>alias: Energia - Pubblica potenza solare su MQTT
 triggers:
@@ -170,9 +167,6 @@ actions:
       retain: true
 mode: restart</code></pre>
           <p>Attenzione al segno della potenza di rete: positivo quando prelevi, negativo quando immetti.</p>
-          <aside class="callout callout--todo" aria-label="Da confermare">
-            <strong>Da confermare.</strong> (1) Da dove arrivano <code>sensor.potenza_prodotta_fotovoltaico</code> e <code>sensor.potenza_scambiata_rete</code>: integrazione dell'inverter Zucchetti, Modbus, pinza amperometrica? (2) Dove si imposta il broker MQTT sulla Trydan (app V2C?) e quali passaggi servono.
-          </aside>
 
           <h2 id="modalita">Tre modalità, un selettore</h2>
           <p>In casa nessuno deve sapere cos'è la "modalità potenza dinamica". C'è un selettore, <code>input_select.wallbox_modalita_di_ricarica</code>, con tre voci. Un'automazione legge la scelta e configura la wallbox di conseguenza:</p>
@@ -186,8 +180,10 @@ mode: restart</code></pre>
               </tbody>
             </table>
           </div>
-          <p>Due dettagli che mi hanno fatto perdere tempo:</p>
+          <p>Quattro dettagli che contano:</p>
           <ul>
+            <li>in modalità <strong>fotovoltaico</strong> la Trydan usa tutto il surplus del tetto; con "Modalità potenza minima", se il sole scende sotto la soglia necessaria per caricare, prende dalla rete solo una potenza minima invece di fermarsi;</li>
+            <li><strong>OCPP</strong> serve solo per la ricarica smart, perché è il canale con cui Octopus comanda la wallbox. Nelle altre modalità lo spengo, così Octopus non interferisce;</li>
             <li>dopo aver acceso o spento OCPP aspetto <strong>un minuto</strong> prima del comando successivo, perché la wallbox impiega un po' ad applicare il cambio;</li>
             <li>alla fine l'automazione mette in pausa la ricarica se nessuna auto è selezionata, altrimenti la riprende.</li>
           </ul>
@@ -234,9 +230,6 @@ actions:
         target:
           entity_id: switch.trydan_ricarica_in_pausa
 mode: single</code></pre>
-          <aside class="callout callout--todo" aria-label="Da confermare">
-            <strong>Da confermare.</strong> (1) Cosa fa esattamente "Modalità potenza minima" sulla Trydan: carica alla corrente minima dalla rete più il surplus? (2) Perché per la ricarica smart serve OCPP acceso: Octopus pilota la Trydan via OCPP?
-          </aside>
 
           <h2 id="intelligent-octopus">Intelligent Octopus: la ricarica notturna la decide Octopus</h2>
           <p><a class="inline-link" href="https://octopusenergy.it/intelligent-octopus" target="_blank" rel="noopener">Intelligent Octopus</a> è disponibile per tutti i clienti Octopus Energy con una tariffa domestica a prezzo pieno (non con Octopus Go) e un dispositivo compatibile. La V2C Trydan è nell'elenco. Indichi nell'app di Octopus a che ora ti serve l'auto e a quanto la vuoi caricare, e Octopus sceglie le ore.</p>
@@ -253,16 +246,13 @@ mode: single</code></pre>
           </aside>
 
           <h2 id="potenza">Potenza del contatore per fascia oraria</h2>
-          <p>Quando la ricarica usa la rete, la wallbox deve lasciare spazio al resto della casa. Il limite cambia con l'ora e con il giorno:</p>
+          <p>Il mio contatore ha <strong>4,5 kW</strong> di potenza impegnata. Grazie alla <a class="inline-link" href="https://www.arera.it/elettricita/mobilita-elettrica/sperimentazione-finalizzata-a-facilitare-la-ricarica-dei-veicoli-elettrici-nelle-fasce-orarie-notturne-e-festive" target="_blank" rel="noopener">sperimentazione ARERA per la ricarica dei veicoli elettrici</a>, di notte e nei festivi posso prelevare fino a <strong>6 kW</strong> senza costi in più. Le adesioni erano aperte fino al 30 giugno 2026: verifica sul sito ARERA se puoi ancora aderire. La wallbox deve conoscere il limite giusto in ogni momento, altrimenti scatta il contatore:</p>
           <ul>
             <li><strong>6 kW</strong> dalle 23 alle 7 nei giorni lavorativi, e tutto il giorno la domenica e nei festivi;</li>
             <li><strong>4,5 kW</strong> nelle altre ore;</li>
-            <li>un limite basso in modalità fotovoltaico, perché lì la rete deve contare il meno possibile.</li>
+            <li>in modalità fotovoltaico, solo la potenza minima che serve quando il sole non basta. Il surplus del tetto la wallbox lo usa tutto, senza limiti.</li>
           </ul>
           <p>I giorni lavorativi li calcola il sensore <code>binary_sensor.giorno_lavorativo</code> dell'integrazione <a class="inline-link" href="https://www.home-assistant.io/integrations/workday/" target="_blank" rel="noopener">Workday</a>, che conosce le festività italiane. L'automazione riparte a ogni cambio di fascia, a mezzanotte, al riavvio di Home Assistant e quando cambi modalità.</p>
-          <aside class="callout callout--todo" aria-label="Da confermare">
-            <strong>Da confermare.</strong> Il limite in modalità fotovoltaico: oggi due automazioni scrivono 1 e 1,4 kW (<a class="inline-link" href="https://github.com/samuelebistoletti/HomeAssistant-Config-Personal/issues/1" target="_blank" rel="noopener">issue aperta</a>). Quale valore indichiamo? Sono anche da confermare i 6 kW: corrispondono alla potenza del tuo contatore?
-          </aside>
 
           <h2 id="target">Target di carica per auto</h2>
           <p>Le due auto condividono la wallbox, quindi in casa si sceglie quale è collegata (<code>input_select.wallbox_veicolo_collegato</code>). Un helper template legge lo stato di carica dell'auto selezionata, e un'automazione mette in pausa la wallbox quando raggiunge il target impostato, con una notifica a tutta la famiglia:</p>
@@ -324,9 +314,6 @@ mode: single</code></pre>
               <tfoot><tr><th scope="row">Totale</th><td class="num">1.597</td></tr></tfoot>
             </table>
           </div>
-          <aside class="callout callout--todo" aria-label="Da confermare">
-            <strong>Da confermare.</strong> Vuoi aggiungere la quota caricata dal fotovoltaico o il risparmio in bolletta? Si possono ricavare dalle statistiche di Home Assistant e dalle bollette. Senza dati verificati, non li indico.
-          </aside>
 
           <h2>Ti serve una mano?</h2>
           <p>Se vuoi una configurazione simile, o vuoi far lavorare insieme wallbox, fotovoltaico e tariffa, <a class="inline-link" href="https://cal.com/samuele.bistoletti/15min" target="_blank" rel="noopener">prenota una call di 15 minuti</a>. Se stai per comprare una Trydan, c'è anche il <a class="inline-link" href="/v2c-discount-code/">codice sconto V2C</a> (fa parte di un accordo con V2C, che mi riconosce un compenso senza costi aggiuntivi per te).</p>
