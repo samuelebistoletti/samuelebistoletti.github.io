@@ -24,6 +24,7 @@ check /v2c-discount-code/ 200
 check /octopus-energy-referral/ 200
 check /privacy/ 200
 check /it/privacy/ 200
+check /it/guide/v2c-trydan-fotovoltaico-intelligent-octopus/ 200
 check /v2c-discount-code 301 /v2c-discount-code/
 check /octopus-energy-referral 301 /octopus-energy-referral/
 
